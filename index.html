@@ -1,0 +1,700 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Óptica de Luisi - Laboratorio Óptico</title>
+    <style>
+        :root {
+            --brand-primary: #0a2e5c; /* Azul Marino Profundo */
+            --brand-accent: #00f2ff;  /* Cyan Eléctrico */
+            --brand-gold: #d4af37;    /* Toque de elegancia */
+            --bg-dark: #020617;
+            --glass-bg: rgba(255, 255, 255, 0.05);
+            --success: #10b981;
+        }
+
+        body {
+            margin: 0;
+            padding: 0;
+            background-color: var(--bg-dark);
+            background-image: 
+                radial-gradient(circle at 50% 50%, #0f172a 0%, #020617 100%),
+                url("data:image/svg+xml,%3Csvg width='60' height='60' viewBox='0 0 60 60' xmlns='http://www.w3.org/2000/svg'%3E%3Cg fill='none' fill-rule='evenodd'%3E%3Cg fill='%239C92AC' fill-opacity='0.05'%3E%3Cpath d='M36 34v-4h-2v4h-4v2h4v4h2v-4h4v-2h-4zm0-30V0h-2v4h-4v2h4v4h2v-4h4V4h-4zM6 34v-4H4v4H0v2h4v4h2v-4h4v-2H6zM6 4V0H4v4H0v2h4v4h2v-4h4V4H6z'/%3E%3C/g%3E%3C/g%3E%3C/svg%3E");
+            color: #f8fafc;
+            font-family: 'Inter', 'Segoe UI', system-ui, sans-serif;
+            overflow: hidden;
+            touch-action: none;
+            height: 100dvh;
+            display: flex;
+            flex-direction: column;
+        }
+
+        /* Branding Header */
+        #brand-header {
+            position: absolute;
+            top: 20px;
+            left: 20px;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            z-index: 30;
+            pointer-events: none;
+        }
+
+        .logo-icon {
+            width: 45px;
+            height: 45px;
+            background: var(--brand-primary);
+            border: 2px solid var(--brand-accent);
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            box-shadow: 0 0 20px rgba(0, 242, 255, 0.3);
+        }
+
+        .brand-text h1 {
+            margin: 0;
+            font-size: 1.4rem;
+            letter-spacing: -0.5px;
+            background: linear-gradient(to right, #fff, var(--brand-accent));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            font-weight: 800;
+        }
+
+        .brand-text p {
+            margin: 0;
+            font-size: 0.7rem;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+            color: var(--brand-gold);
+            font-weight: 600;
+        }
+
+        #hud {
+            position: absolute;
+            bottom: 30px;
+            left: 20px;
+            right: 20px;
+            padding: 15px;
+            background: rgba(15, 23, 42, 0.8);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 16px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            z-index: 20;
+        }
+
+        .level-info h2 { margin: 0; font-size: 1rem; color: var(--brand-accent); }
+        .level-info p { margin: 2px 0 0; font-size: 0.75rem; opacity: 0.7; }
+
+        #checklist { display: flex; gap: 6px; }
+        .check-item {
+            width: 12px; height: 12px; border-radius: 50%;
+            background: #1e293b; border: 1px solid rgba(255, 255, 255, 0.1);
+            transition: all 0.4s ease;
+        }
+        .check-item.active {
+            background: var(--brand-accent);
+            box-shadow: 0 0 10px var(--brand-accent);
+            transform: scale(1.2);
+        }
+
+        canvas#gameCanvas { display: block; }
+
+        .modal {
+            position: fixed;
+            top: 50%; left: 50%; transform: translate(-50%, -50%);
+            background: #0f172a;
+            padding: 40px 30px; border-radius: 24px; text-align: center;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            z-index: 100; width: 85%; max-width: 380px;
+            display: none; backdrop-filter: blur(20px);
+            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.5);
+        }
+
+        .btn {
+            background: var(--brand-accent);
+            color: #020617; border: none; padding: 16px; border-radius: 12px;
+            font-weight: 700; font-size: 0.9rem; margin-top: 25px;
+            width: 100%; cursor: pointer; text-transform: uppercase;
+            transition: transform 0.2s ease;
+        }
+
+        .btn:active { transform: scale(0.98); }
+
+        #scratch-container {
+            position: relative;
+            width: 260px; height: 260px;
+            margin: 25px auto;
+            border: 8px solid var(--brand-primary);
+            border-radius: 50%; /* Forma de lente ocular */
+            overflow: hidden;
+            background: #000;
+            box-shadow: inset 0 0 20px rgba(0,0,0,0.8);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        #prize-img { 
+            width: 90%; /* Un poco de margen interno para que no toque los bordes */
+            height: 90%; 
+            object-fit: contain; /* Muestra la imagen entera */
+            pointer-events: none; 
+            z-index: 1;
+        }
+        #scratch-canvas { position: absolute; top: 0; left: 0; z-index: 2; }
+
+        #controls-hint {
+            position: absolute; top: 85px; width: 100%; text-align: center;
+            font-size: 0.65rem; opacity: 0.4; letter-spacing: 1px; pointer-events: none;
+        }
+    </style>
+</head>
+<body>
+
+    <div id="brand-header">
+        <div class="logo-icon">
+            <svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/>
+            </svg>
+        </div>
+        <div class="brand-text">
+            <h1>ÓPTICA DE LUISI</h1>
+            <p>Laboratorio de Precisión</p>
+        </div>
+    </div>
+
+    <div id="controls-hint">CALIBRACIÓN: TOQUE PARA ROTAR • ARRASTRE PARA POSICIONAR</div>
+
+    <div id="hud">
+        <div class="level-info">
+            <h2 id="level-name">Cargando Sistema...</h2>
+            <p id="level-desc">Iniciando diagnóstico óptico.</p>
+        </div>
+        <div id="checklist"></div>
+    </div>
+
+    <!-- Modales -->
+    <div id="intro-modal" class="modal" style="display: block;">
+        <h2 style="margin-top:0">BIENVENIDO</h2>
+        <p>Alinee los componentes ópticos para realizar el examen de refracción completo.</p>
+        <button class="btn" onclick="game.start()">INICIAR EXAMEN</button>
+    </div>
+
+    <div id="victory-modal" class="modal">
+        <h2 style="color: var(--brand-accent); margin-top:0;">¡ALINEACIÓN CORRECTA!</h2>
+        <p>La visión es nítida. El paciente está listo para el siguiente paso.</p>
+        <button class="btn" onclick="game.nextLevel()">SIGUIENTE PRUEBA</button>
+    </div>
+
+    <div id="reward-modal" class="modal">
+        <h2 style="color: var(--brand-gold); margin-top:0;">EXAMEN FINALIZADO</h2>
+        <p>Has completado el laboratorio con éxito. Recoge tu certificado:</p>
+        <div id="scratch-container">
+            <img id="prize-img" src="assets/luisi.jpg" alt="Luisi" onerror="this.src='https://via.placeholder.com/260?text=CERTIFICADO+ÓPTICO'">
+            <canvas id="scratch-canvas" width="260" height="260"></canvas>
+        </div>
+        <button class="btn" onclick="location.reload()">NUEVO PACIENTE</button>
+    </div>
+
+    <canvas id="gameCanvas"></canvas>
+
+<script>
+// --- Constantes Tematizadas ---
+const TYPES = { MIRROR: 'mirror', GLASS: 'glass', EMITTER: 'emitter', TARGET: 'target' };
+const COLORS = { 
+    RAY: '#00f2ff', 
+    MIRROR: '#94a3b8', 
+    GLASS: 'rgba(186, 230, 253, 0.3)', 
+    TARGET: '#10b981', 
+    EMITTER: '#ef4444'
+};
+const WIN_TIME = 1500;
+
+class Game {
+    constructor() {
+        this.canvas = document.getElementById('gameCanvas');
+        this.ctx = this.canvas.getContext('2d');
+        this.resize();
+
+        this.objects = [];
+        this.rays = [];
+        this.currentLevel = 0;
+        this.draggingObj = null;
+        this.isVictory = false;
+        this.isRewardActive = false;
+        this.activeInPath = new Set();
+        this.time = 0;
+
+        this.levels = [
+            {
+                name: "Prueba de Reflexión",
+                desc: "Ajuste las monturas de prueba para guiar el haz.",
+                setup: () => {
+                    this.addObject(new Emitter(0.15, 0.4, -Math.PI/6));
+                    this.addObject(new Target(0.85, 0.4));
+                    this.addObject(new Mirror(0.4, 0.2, Math.PI/2, "Montura A")); 
+                    this.addObject(new Mirror(0.6, 0.6, Math.PI/2, "Montura B")); 
+                }
+            },
+            {
+                name: "Lente de Policarbonato",
+                desc: "Estudie la refracción a través del cristal graduado.",
+                setup: () => {
+                    this.addObject(new Emitter(0.15, 0.2, Math.PI/6)); 
+                    this.addObject(new Target(0.85, 0.8));
+                    this.addObject(new Mirror(0.75, 0.2, Math.PI/4, "Reflex-1")); 
+                    this.addObject(new Mirror(0.25, 0.8, -Math.PI/4, "Reflex-2")); 
+                    this.addObject(new GlassBlock(0.5, 0.5, 110, 160, 1.45, "LENTE +1.50"));
+                }
+            },
+            {
+                name: "Gabinete Completo",
+                desc: "Calibración final de todos los instrumentos de Luisi.",
+                setup: () => {
+                    this.addObject(new Emitter(0.15, 0.15, Math.PI/3));
+                    this.addObject(new Target(0.5, 0.5));
+                    this.addObject(new Mirror(0.2, 0.75, 0, "Lateral L"));
+                    this.addObject(new Mirror(0.8, 0.75, -Math.PI/4, "Lateral R"));
+                    this.addObject(new Mirror(0.8, 0.2, Math.PI/4, "Filtro"));
+                    this.addObject(new GlassBlock(0.5, 0.75, 120, 100, 1.6, "PRISMA"));
+                }
+            }
+        ];
+
+        window.addEventListener('resize', () => this.resize());
+        this.initControls();
+        this.animate();
+        this.initScratch();
+    }
+
+    resize() {
+        this.width = window.innerWidth;
+        this.height = window.innerHeight;
+        this.canvas.width = this.width;
+        this.canvas.height = this.height;
+    }
+
+    addObject(obj) {
+        obj.x *= this.width;
+        obj.y *= this.height;
+        this.objects.push(obj);
+    }
+
+    start() {
+        document.getElementById('intro-modal').style.display = 'none';
+        this.loadLevel(0);
+    }
+
+    loadLevel(index) {
+        this.isVictory = false;
+        this.isRewardActive = false;
+        document.getElementById('victory-modal').style.display = 'none';
+        document.getElementById('reward-modal').style.display = 'none';
+        this.objects = [];
+        this.currentLevel = index;
+        this.levels[index].setup();
+        document.getElementById('level-name').innerText = this.levels[index].name;
+        document.getElementById('level-desc').innerText = this.levels[index].desc;
+        this.updateChecklist();
+    }
+
+    updateChecklist() {
+        const list = document.getElementById('checklist');
+        list.innerHTML = '';
+        this.objects.forEach(obj => {
+            if (obj.type === TYPES.MIRROR || obj.type === TYPES.GLASS) {
+                const dot = document.createElement('div');
+                dot.className = 'check-item';
+                dot.id = `dot-${obj.id}`;
+                list.appendChild(dot);
+            }
+        });
+    }
+
+    initControls() {
+        const getP = (e) => ({
+            x: e.clientX || (e.touches ? e.touches[0].clientX : 0),
+            y: e.clientY || (e.touches ? e.touches[0].clientY : 0)
+        });
+        
+        let clickStartTime = 0;
+
+        const down = (e) => {
+            if (this.isRewardActive) return;
+            const p = getP(e);
+            clickStartTime = Date.now();
+            this.draggingObj = null;
+            
+            for (let i = this.objects.length - 1; i >= 0; i--) {
+                const o = this.objects[i];
+                if (o.contains(p.x, p.y)) {
+                    if (o.movable) {
+                        this.draggingObj = o;
+                        o.offX = p.x - o.x; 
+                        o.offY = p.y - o.y;
+                    }
+                    break;
+                }
+            }
+        };
+
+        const move = (e) => {
+            if (!this.draggingObj || this.isRewardActive) return;
+            const p = getP(e);
+            this.draggingObj.x = Math.max(50, Math.min(this.width - 50, p.x - this.draggingObj.offX));
+            this.draggingObj.y = Math.max(100, Math.min(this.height - 180, p.y - this.draggingObj.offY));
+        };
+
+        const up = (e) => {
+            if (this.isRewardActive) return;
+            if (Date.now() - clickStartTime < 250 && this.draggingObj) {
+                if (this.draggingObj.rotatable) {
+                    this.draggingObj.angle += Math.PI / 12; 
+                }
+            }
+            this.draggingObj = null;
+        };
+
+        window.addEventListener('mousedown', down);
+        window.addEventListener('touchstart', (e) => down(e), {passive: true});
+        window.addEventListener('mousemove', move);
+        window.addEventListener('touchmove', (e) => { 
+            if (this.draggingObj && !this.isRewardActive) { move(e); e.preventDefault(); }
+        }, {passive:false});
+        window.addEventListener('mouseup', up);
+        window.addEventListener('touchend', up);
+    }
+
+    traceRay(x, y, angle, depth = 0, ior = 1.0, visited = new Set()) {
+        if (depth > 20) return;
+        let best = { dist: 3000, obj: null };
+        
+        for (let o of this.objects) {
+            const hit = o.intersect(x, y, angle);
+            if (hit && hit.dist < best.dist && hit.dist > 0.05) {
+                best = { ...hit, obj: o };
+            }
+        }
+
+        const x2 = x + Math.cos(angle) * best.dist;
+        const y2 = y + Math.sin(angle) * best.dist;
+        this.rays.push({ x1: x, y1: y, x2, y2, depth });
+
+        if (best.obj) {
+            if (best.obj.type === TYPES.MIRROR || best.obj.type === TYPES.GLASS) {
+                visited.add(best.obj.id);
+                this.activeInPath.add(best.obj.id);
+            }
+            if (best.obj.type === TYPES.TARGET) {
+                const reqs = this.objects.filter(o => o.type === TYPES.MIRROR || o.type === TYPES.GLASS).map(o => o.id);
+                if (reqs.every(id => visited.has(id))) best.obj.active = true;
+                return;
+            }
+
+            if (best.obj.type === TYPES.MIRROR) {
+                const nextAngle = angle - 2 * (angle - best.norm);
+                this.traceRay(x2, y2, nextAngle, depth + 1, ior, new Set(visited));
+            } else if (best.obj.type === TYPES.GLASS) {
+                const n1 = ior;
+                const n2 = Math.abs(ior - 1.0) < 0.01 ? best.obj.ior : 1.0;
+                const r = n1 / n2;
+                const inc = angle - best.norm;
+                const sinT2 = r * Math.sin(inc);
+                
+                if (Math.abs(sinT2) <= 1) {
+                    const nextAngle = Math.asin(sinT2) + best.norm;
+                    this.traceRay(x2 + Math.cos(nextAngle)*0.2, y2 + Math.sin(nextAngle)*0.2, nextAngle, depth + 1, n2, new Set(visited));
+                } else {
+                    const nextAngle = angle - 2 * (angle - best.norm);
+                    this.traceRay(x2, y2, nextAngle, depth + 1, ior, new Set(visited));
+                }
+            }
+        }
+    }
+
+    update() {
+        this.time += 0.02;
+        this.rays = [];
+        this.activeInPath.clear();
+        const em = this.objects.find(o => o.type === TYPES.EMITTER);
+        const tg = this.objects.find(o => o.type === TYPES.TARGET);
+        if (tg) tg.active = false;
+        if (em) this.traceRay(em.x, em.y, em.angle);
+
+        this.objects.forEach(o => {
+            const dot = document.getElementById(`dot-${o.id}`);
+            if (dot) dot.className = this.activeInPath.has(o.id) ? 'check-item active' : 'check-item';
+        });
+
+        if (tg && tg.active && !this.isRewardActive) {
+            if (!tg.t0) tg.t0 = Date.now();
+            tg.p = Math.min((Date.now() - tg.t0) / WIN_TIME, 1);
+            if (tg.p >= 1 && !this.isVictory) {
+                this.isVictory = true;
+                setTimeout(() => this.showVictory(), 500);
+            }
+        } else if (tg) { tg.t0 = null; tg.p = 0; }
+    }
+
+    showVictory() {
+        if (this.currentLevel === this.levels.length - 1) {
+            this.isRewardActive = true;
+            document.getElementById('reward-modal').style.display = 'block';
+            this.initScratch(); // Re-inicializar para asegurar que el canvas cubra la nueva vista
+        } else {
+            document.getElementById('victory-modal').style.display = 'block';
+        }
+    }
+
+    draw() {
+        this.ctx.clearRect(0, 0, this.width, this.height);
+        
+        // Efecto de luz ambiental en el lienzo
+        const grad = this.ctx.createRadialGradient(this.width/2, this.height/2, 0, this.width/2, this.height/2, this.width);
+        grad.addColorStop(0, "rgba(0, 242, 255, 0.03)");
+        grad.addColorStop(1, "transparent");
+        this.ctx.fillStyle = grad;
+        this.ctx.fillRect(0,0,this.width, this.height);
+
+        // Dibujar Rayos
+        this.rays.forEach(r => {
+            this.ctx.save();
+            this.ctx.lineWidth = 3;
+            this.ctx.strokeStyle = COLORS.RAY;
+            this.ctx.shadowBlur = 10;
+            this.ctx.shadowColor = COLORS.RAY;
+            this.ctx.globalAlpha = 1.0 * (1 - r.depth * 0.05);
+            this.ctx.beginPath();
+            this.ctx.moveTo(r.x1, r.y1);
+            this.ctx.lineTo(r.x2, r.y2);
+            this.ctx.stroke();
+            this.ctx.restore();
+        });
+
+        this.objects.forEach(o => o.draw(this.ctx, this.time));
+    }
+
+    animate() {
+        this.update();
+        this.draw();
+        requestAnimationFrame(() => this.animate());
+    }
+
+    nextLevel() {
+        this.currentLevel++;
+        this.loadLevel(this.currentLevel);
+    }
+
+    initScratch() {
+        const sCanvas = document.getElementById('scratch-canvas');
+        if (!sCanvas) return;
+        const sCtx = sCanvas.getContext('2d');
+        
+        // Capa de raspado (Gris Óptico)
+        sCtx.globalCompositeOperation = 'source-over';
+        sCtx.fillStyle = '#334155';
+        sCtx.fillRect(0, 0, 260, 260);
+        
+        // Efecto de ruido/cristal esmerilado
+        sCtx.strokeStyle = 'rgba(255,255,255,0.03)';
+        for(let i=0; i<260; i+=6) {
+            sCtx.beginPath(); sCtx.moveTo(i, 0); sCtx.lineTo(i, 260); sCtx.stroke();
+            sCtx.beginPath(); sCtx.moveTo(0, i); sCtx.lineTo(260, i); sCtx.stroke();
+        }
+
+        sCtx.fillStyle = '#94a3b8';
+        sCtx.font = 'bold 12px Inter';
+        sCtx.textAlign = 'center';
+        sCtx.fillText('LIMPIE LA LENTE', 130, 130);
+        sCtx.font = '10px Inter';
+        sCtx.fillText('PARA REVELAR CERTIFICADO', 130, 145);
+
+        const scratch = (e) => {
+            const rect = sCanvas.getBoundingClientRect();
+            const clientX = e.clientX || (e.touches ? e.touches[0].clientX : 0);
+            const clientY = e.clientY || (e.touches ? e.touches[0].clientY : 0);
+            const x = clientX - rect.left;
+            const y = clientY - rect.top;
+            
+            sCtx.globalCompositeOperation = 'destination-out';
+            sCtx.beginPath();
+            sCtx.arc(x, y, 25, 0, Math.PI * 2);
+            sCtx.fill();
+        };
+
+        let drawing = false;
+        const start = (e) => { drawing = true; scratch(e); };
+        const move = (e) => { if(drawing) { scratch(e); if (e.cancelable) e.preventDefault(); } };
+        const stop = () => { drawing = false; };
+
+        sCanvas.onmousedown = start;
+        sCanvas.ontouchstart = start;
+        window.onmousemove = move;
+        window.ontouchmove = move;
+        window.onmouseup = stop;
+        window.ontouchend = stop;
+    }
+}
+
+// --- Clases de Objetos ---
+
+class BaseObj {
+    constructor(x, y, type, label) {
+        this.id = Math.random();
+        this.x = x; this.y = y; this.type = type; this.label = label;
+        this.movable = true; this.rotatable = true; this.angle = 0;
+    }
+    intersect(rx, ry, ra) { return null; }
+    contains(px, py) { return false; }
+}
+
+class Emitter extends BaseObj {
+    constructor(x,y,a) { super(x,y,TYPES.EMITTER); this.angle = a; }
+    draw(ctx, t) {
+        ctx.save();
+        ctx.translate(this.x, this.y);
+        ctx.rotate(this.angle);
+        ctx.fillStyle = "#1e293b";
+        ctx.strokeStyle = "#334155";
+        ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.roundRect(-20, -15, 40, 30, 5); ctx.fill(); ctx.stroke();
+        ctx.fillStyle = "#ef4444";
+        ctx.shadowBlur = 10; ctx.shadowColor = "#ef4444";
+        ctx.fillRect(15, -6, 10, 12);
+        ctx.restore();
+    }
+    contains(px, py) { return Math.hypot(px - this.x, py - this.y) < 40; }
+}
+
+class Target extends BaseObj {
+    constructor(x,y) { super(x,y,TYPES.TARGET); this.active = false; this.p = 0; this.movable = false; this.r = 45; }
+    draw(ctx, t) {
+        ctx.save();
+        ctx.translate(this.x, this.y);
+        ctx.strokeStyle = this.active ? COLORS.TARGET : "#475569";
+        ctx.lineWidth = 3;
+        ctx.beginPath(); ctx.arc(0, 0, this.r, 0, 7); ctx.stroke();
+        ctx.setLineDash([5, 5]);
+        ctx.beginPath(); ctx.moveTo(-this.r, 0); ctx.lineTo(this.r, 0); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(0, -this.r); ctx.lineTo(0, this.r); ctx.stroke();
+        ctx.setLineDash([]);
+        if(this.active) {
+            ctx.shadowBlur = 20; ctx.shadowColor = COLORS.TARGET;
+            ctx.fillStyle = "rgba(16, 185, 129, 0.2)";
+            ctx.beginPath(); ctx.arc(0, 0, this.r - 5, 0, 7); ctx.fill();
+        }
+        if (this.p > 0) {
+            ctx.strokeStyle = COLORS.TARGET; ctx.lineWidth = 8;
+            ctx.beginPath(); ctx.arc(0, 0, this.r + 10, -Math.PI/2, -Math.PI/2 + 2*Math.PI*this.p); ctx.stroke();
+        }
+        ctx.restore();
+    }
+    contains(px, py) { return Math.hypot(px - this.x, py - this.y) < this.r; }
+    intersect(rx, ry, ra) {
+        const dx = Math.cos(ra), dy = Math.sin(ra), fx = rx-this.x, fy = ry-this.y;
+        const b = 2*(fx*dx + fy*dy), c = fx*fx + fy*fy - this.r*this.r;
+        const d = b*b - 4*c;
+        if (d < 0) return null;
+        const t = (-b - Math.sqrt(d))/2;
+        return t > 0.1 ? { dist: t, norm: Math.atan2(ry+dy*t-this.y, rx+dx*t-this.x) } : null;
+    }
+}
+
+class Mirror extends BaseObj {
+    constructor(x,y,a,l) { super(x,y,TYPES.MIRROR,l); this.angle = a; this.len = 90; }
+    draw(ctx, t) {
+        ctx.save(); ctx.translate(this.x, this.y); ctx.rotate(this.angle);
+        const act = game.activeInPath.has(this.id);
+        ctx.fillStyle = "#334155";
+        ctx.beginPath(); ctx.roundRect(-this.len/2 - 4, -4, this.len + 8, 14, 4); ctx.fill();
+        const grad = ctx.createLinearGradient(0, -5, 0, 5);
+        grad.addColorStop(0, "#cbd5e1");
+        grad.addColorStop(0.5, act ? "#00f2ff" : "#94a3b8");
+        grad.addColorStop(1, "#475569");
+        ctx.fillStyle = grad;
+        if(act) { ctx.shadowBlur = 15; ctx.shadowColor = "#00f2ff"; }
+        ctx.fillRect(-this.len/2, -6, this.len, 10);
+        ctx.rotate(-this.angle);
+        ctx.fillStyle = "rgba(255,255,255,0.4)";
+        ctx.font = "9px Inter"; ctx.textAlign = "center";
+        ctx.fillText(this.label, 0, 30);
+        ctx.restore();
+    }
+    contains(px, py) {
+        const dx = px-this.x, dy = py-this.y;
+        const lx = dx*Math.cos(-this.angle) - dy*Math.sin(-this.angle);
+        const ly = dx*Math.sin(-this.angle) + dy*Math.cos(-this.angle);
+        return Math.abs(lx) < this.len/2 + 20 && Math.abs(ly) < 30;
+    }
+    intersect(rx, ry, ra) {
+        const x1 = this.x - Math.cos(this.angle)*this.len/2, y1 = this.y - Math.sin(this.angle)*this.len/2;
+        const x2 = this.x + Math.cos(this.angle)*this.len/2, y2 = this.y + Math.sin(this.angle)*this.len/2;
+        const x3 = rx, y3 = ry, x4 = rx+Math.cos(ra), y4 = ry+Math.sin(ra);
+        const den = (x1-x2)*(y3-y4) - (y1-y2)*(x3-x4);
+        if (Math.abs(den) < 0.001) return null;
+        const t = ((x1-x3)*(y3-y4)-(y1-y3)*(x3-x4))/den;
+        const u = -((x1-x2)*(y1-y3)-(y1-y2)*(x1-x3))/den;
+        return (t>=0 && t<=1 && u>0.1) ? { dist: u, norm: this.angle - Math.PI/2 } : null;
+    }
+}
+
+class GlassBlock extends BaseObj {
+    constructor(x,y,w,h,i,l) { super(x,y,TYPES.GLASS,l); this.w = w; this.h = h; this.ior = i; this.angle = 0; }
+    draw(ctx, t) {
+        const act = game.activeInPath.has(this.id);
+        ctx.save();
+        ctx.translate(this.x, this.y);
+        ctx.rotate(this.angle);
+        ctx.strokeStyle = act ? "rgba(0, 242, 255, 0.8)" : "rgba(255,255,255,0.3)";
+        ctx.lineWidth = 2;
+        ctx.strokeRect(-this.w/2, -this.h/2, this.w, this.h);
+        const g = ctx.createLinearGradient(-this.w/2, -this.h/2, this.w/2, this.h/2);
+        g.addColorStop(0, act ? "rgba(0, 242, 255, 0.15)" : "rgba(255, 255, 255, 0.05)");
+        g.addColorStop(1, "rgba(0,0,0,0.2)");
+        ctx.fillStyle = g;
+        ctx.fillRect(-this.w/2, -this.h/2, this.w, this.h);
+        ctx.fillStyle = act ? "#00f2ff" : "#fff";
+        ctx.font = "bold 10px Inter"; ctx.textAlign = "center";
+        ctx.fillText(this.label, 0, 5);
+        ctx.restore();
+    }
+    contains(px, py) {
+        const dx = px-this.x, dy = py-this.y;
+        const lx = dx*Math.cos(-this.angle) - dy*Math.sin(-this.angle);
+        const ly = dx*Math.sin(-this.angle) + dy*Math.cos(-this.angle);
+        return Math.abs(lx) < this.w/2 + 15 && Math.abs(ly) < this.h/2 + 15;
+    }
+    intersect(rx, ry, ra) {
+        const dx = rx - this.x, dy = ry - this.y;
+        const lRx = dx * Math.cos(-this.angle) - dy * Math.sin(-this.angle);
+        const lRy = dx * Math.sin(-this.angle) + dy * Math.cos(-this.angle);
+        const lRa = ra - this.angle;
+        const ldx = Math.cos(lRa), ldy = Math.sin(lRa);
+        let t1 = (-this.w/2 - lRx) / ldx, t2 = (this.w/2 - lRx) / ldx;
+        let t3 = (-this.h/2 - lRy) / ldy, t4 = (this.h/2 - lRy) / ldy;
+        let tmin = Math.max(Math.min(t1, t2), Math.min(t3, t4));
+        let tmax = Math.min(Math.max(t1, t2), Math.max(t3, t4));
+        if (tmax < 0 || tmin > tmax) return null;
+        let d = (tmin > 0.05) ? tmin : tmax;
+        if (d <= 0.05) return null;
+        const hx = lRx + ldx * d, hy = lRy + ldy * d;
+        let norm = 0;
+        if (Math.abs(hx - (-this.w/2)) < 0.1) norm = Math.PI;
+        else if (Math.abs(hx - (this.w/2)) < 0.1) norm = 0;
+        else if (Math.abs(hy - (-this.h/2)) < 0.1) norm = -Math.PI/2;
+        else if (Math.abs(hy - (this.h/2)) < 0.1) norm = Math.PI/2;
+        return { dist: d, norm: norm + this.angle };
+    }
+}
+
+const game = new Game();
+</script>
+</body>
+</html>
